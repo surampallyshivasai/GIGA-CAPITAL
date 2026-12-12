@@ -172,7 +172,7 @@ The application will be live at `http://localhost:3000`.
 
 **Made by Shiva Sai Surampally**  
 - **LinkedIn:** [https://www.linkedin.com/in/shivasaisurampally/](https://www.linkedin.com/in/shivasaisurampally/)
-- **Email:** [shivasaigadwal@gmail.com](mailto:shivasaigadwal@gmail.com)
+- **Email:** [shivasaisyrampally@gmail.com](mailto:shivasaisurampally@gmail.com)
 
 ---
 
