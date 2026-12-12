@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Look-Through",
+  "description": "AI-powered mutual fund portfolio look-through analyzer for stock exposure, sector and market-cap cuts, fund overlap, XIRR, and benchmark risk metrics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
