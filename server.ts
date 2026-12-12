@@ -89,15 +89,31 @@ let capReferenceCache: {
   midCapIds: Set<string>;
 } | null = null;
 
-const TARGET_MONTHS: string[] = [
-  '2023-12',
-  '2024-01', '2024-02', '2024-03', '2024-04', '2024-05', '2024-06',
-  '2024-07', '2024-08', '2024-09', '2024-10', '2024-11', '2024-12',
-  '2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06',
-  '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12',
-  '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-  '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
+const MONTH_SHORT_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
+
+function buildRollingMonths(count = 37): { yms: string[]; labels: string[]; cutoffIso: string } {
+  const now = new Date();
+  const yms: string[] = [];
+  const labels: string[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    yms.push(`${y}-${String(m).padStart(2, '0')}`);
+    if (i < count - 1) {
+      labels.push(`${MONTH_SHORT_NAMES[m - 1]} ${String(y).slice(2)}`);
+    }
+  }
+  const firstYm = yms[0];
+  const [fy, fm] = firstYm.split('-').map(Number);
+  const cutoffDate = new Date(Date.UTC(fy, fm - 1, 1));
+  cutoffDate.setUTCDate(cutoffDate.getUTCDate() - 7);
+  const cutoffIso = cutoffDate.toISOString().slice(0, 10);
+  return { yms, labels, cutoffIso };
+}
 
 function toIsoDate(ddMmYyyy: string): string {
   const [dd, mm, yyyy] = ddMmYyyy.split('-');
@@ -133,12 +149,13 @@ async function fetchOfficialAmfiScheme(
     const latestNav = Number(latestEntry.nav);
     const latestNavDate = toIsoDate(latestEntry.date);
 
+    const rolling = buildRollingMonths(37);
     const chronological = json.data
       .map((row) => ({
         date: toIsoDate(row.date),
         nav: Number(row.nav),
       }))
-      .filter((row) => row.date >= '2023-11-25' && Number.isFinite(row.nav) && row.nav > 0)
+      .filter((row) => row.date >= rolling.cutoffIso && Number.isFinite(row.nav) && row.nav > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
 
     const monthEndNav = new Map<string, number>();
@@ -148,7 +165,7 @@ async function fetchOfficialAmfiScheme(
 
     const firstNavYm = chronological[0]?.date.slice(0, 7) ?? '9999-12';
     let lastKnownNav: number | null = null;
-    const seriesNavs: (number | null)[] = TARGET_MONTHS.map((ym) => {
+    const seriesNavs: (number | null)[] = rolling.yms.map((ym) => {
       if (ym < firstNavYm) {
         return null;
       }
@@ -182,7 +199,7 @@ async function fetchOfficialAmfiScheme(
       latestNavDate,
       latestNavDateDisplay: latestEntry.date,
       monthlyReturns,
-      dailyNavs: chronological.filter((d) => d.date >= '2023-12-20'),
+      dailyNavs: chronological.filter((d) => d.date >= rolling.cutoffIso),
     };
 
     amfiCache.set(schemeCode, { fetchedAt: Date.now(), payload });
@@ -499,9 +516,11 @@ async function startServer() {
         };
       });
 
+      const { labels: monthLabels } = buildRollingMonths(37);
       res.json({
         syncedAt: new Date().toISOString(),
         valuationDate: benchAmfi.latestNavDate,
+        monthLabels,
         benchmark: {
           schemeCode: benchmark.schemeCode,
           name: 'Nifty 500 Index (MO Nifty 500 Direct)',
@@ -769,7 +788,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Meridian Look-Through server listening on http://localhost:${PORT}`);
+    console.log(`GIGA Capital server listening on http://localhost:${PORT}`);
   });
 }
 

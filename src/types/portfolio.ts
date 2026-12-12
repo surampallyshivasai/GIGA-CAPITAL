@@ -220,3 +220,21 @@ export interface AiAuditReport {
     expectedImpact: string;
   }[];
 }
+
+export interface AiAllocationChange {
+  fundId: string;
+  code: string;
+  name: string;
+  prevActive: boolean;
+  prevWeightPct: number;
+  active: boolean;
+  weightPct: number;
+  reason: string;
+}
+
+export interface AiEditProposal {
+  instruction: string;
+  headline: string;
+  rationale: string;
+  allocations: AiAllocationChange[];
+}

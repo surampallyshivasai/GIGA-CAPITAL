@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   BarChart3,
+  BrainCircuit,
   Download,
-  FileSearch,
   Grid2x2,
   PieChart,
   RefreshCw,
   RotateCcw,
+  Send,
   ShieldAlert,
+  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -18,22 +20,24 @@ import {
   MONTH_LABELS,
 } from './data/fundsUniverse';
 import type {
+  AiAuditReport,
   CashflowEntry,
   LivePortfolioConfig,
   MutualFund,
   StockHolding,
 } from './types/portfolio';
 import { analyzePortfolio } from './utils/analytics';
-import { OverviewFundsView } from './components/OverviewFundsView';
+import { buildPortfolioSnapshot } from './utils/aiSnapshot';
+import { FundBasketTable, PortfolioKpiStrip } from './components/OverviewFundsView';
+import { AiCopilotView, type AiChatMessage } from './components/AiCopilotView';
 import { StockLookThroughView } from './components/StockLookThroughView';
 import { SectorCapCutsView } from './components/SectorCapCutsView';
 import { OverlapMatrixView } from './components/OverlapMatrixView';
 import { ReturnsRiskView } from './components/ReturnsRiskView';
 import { StressTestView } from './components/StressTestView';
 import { FundInspectorModal } from './components/FundInspectorModal';
-import { AiAuditDrawer } from './components/AiAuditDrawer';
 
-type AnalysisTabId = 'stocks' | 'sectors' | 'overlap' | 'risk' | 'stress';
+type AnalysisTabId = 'ai' | 'stocks' | 'sectors' | 'overlap' | 'risk' | 'stress';
 
 interface StoredOverrides {
   active?: Record<string, boolean>;
@@ -65,6 +69,7 @@ interface LiveApiFundPayload {
 interface LiveApiResponse {
   syncedAt: string;
   valuationDate: string;
+  monthLabels?: string[];
   benchmark: LivePortfolioConfig['benchmark'];
   funds: LiveApiFundPayload[];
 }
@@ -77,6 +82,13 @@ const ANALYSIS_TABS: { id: AnalysisTabId; label: string; icon: typeof BarChart3 
   { id: 'overlap', label: 'Fund Overlap Matrix', icon: Grid2x2 },
   { id: 'risk', label: 'Returns & Risk', icon: TrendingUp },
   { id: 'stress', label: 'Stress Test', icon: ShieldAlert },
+  { id: 'ai', label: 'AI Portfolio Analyst', icon: BrainCircuit },
+];
+
+const QUICK_AI_PROMPTS = [
+  { label: 'Cut Overlap', q: 'Which two funds have the highest redundant stock overlap and should I trim one?' },
+  { label: 'Crash Risk', q: 'How resilient is my current basket under a mid and small-cap drawdown?' },
+  { label: 'Weight Optimizer', q: 'Suggest specific fund weight adjustments to improve Sharpe and lower concentration.' },
 ];
 
 function readStoredOverrides(): StoredOverrides {
@@ -97,9 +109,21 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<AnalysisTabId>('stocks');
   const [inspectedFundId, setInspectedFundId] = useState<string | null>(null);
-  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+
+  // Shared AI Portfolio Intelligence State
+  const [aiReport, setAiReport] = useState<AiAuditReport | null>(null);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [auditIsStale, setAuditIsStale] = useState(false);
+
+  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
+  const [askingAi, setAskingAi] = useState(false);
+  const [askAiError, setAskAiError] = useState<string | null>(null);
+  const [commandQuery, setCommandQuery] = useState('');
 
   const fetchedOnceRef = useRef(false);
+  const autoAuditedRef = useRef(false);
+  const tabsAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const loadLivePortfolio = useCallback(async (force = false, ignoreOverrides = false) => {
     setLoadingLive(true);
@@ -170,7 +194,7 @@ export default function App() {
       setConfig({
         valuationDate: data.valuationDate,
         riskFreeRatePct: 6.5,
-        monthLabels: MONTH_LABELS,
+        monthLabels: data.monthLabels && data.monthLabels.length > 0 ? data.monthLabels : MONTH_LABELS,
         benchmark: data.benchmark,
       });
       setFunds(hydratedFunds);
@@ -220,7 +244,95 @@ export default function App() {
     return analyzePortfolio(config, funds);
   }, [config, funds]);
 
+  const aiSnapshot = useMemo(() => {
+    if (!config || !analytics) return null;
+    return buildPortfolioSnapshot(config, analytics, funds);
+  }, [config, analytics, funds]);
+
+  const runAiAudit = useCallback(async () => {
+    if (!aiSnapshot || loadingAudit) return;
+    setLoadingAudit(true);
+    setAuditError(null);
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portfolioSnapshot: aiSnapshot }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to generate AI portfolio audit.');
+      }
+      setAiReport(data.report);
+      setAuditIsStale(false);
+    } catch (err: unknown) {
+      setAuditError(err instanceof Error ? err.message : 'Unable to reach analysis service.');
+    } finally {
+      setLoadingAudit(false);
+    }
+  }, [aiSnapshot, loadingAudit]);
+
+  // Auto-generate initial live AI Portfolio Audit once live data hydrates
+  useEffect(() => {
+    if (
+      autoAuditedRef.current ||
+      !aiSnapshot ||
+      !analytics ||
+      analytics.activeFundCount === 0 ||
+      loadingAudit
+    ) {
+      return;
+    }
+    autoAuditedRef.current = true;
+    void runAiAudit();
+  }, [aiSnapshot, analytics, loadingAudit, runAiAudit]);
+
+  const askAiQuestion = useCallback(
+    async (q: string) => {
+      const trimmed = q.trim();
+      if (!trimmed || askingAi || !aiSnapshot) return;
+
+      setAskAiError(null);
+      const nextHistory: AiChatMessage[] = [...aiMessages, { role: 'user', text: trimmed }];
+      setAiMessages(nextHistory);
+      setAskingAi(true);
+
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: trimmed,
+            portfolioSnapshot: aiSnapshot,
+            history: nextHistory,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to answer portfolio question.');
+        }
+        setAiMessages((prev) => [...prev, { role: 'assistant', text: data.answer }]);
+      } catch (err: unknown) {
+        setAskAiError(err instanceof Error ? err.message : 'Unable to answer question.');
+      } finally {
+        setAskingAi(false);
+      }
+    },
+    [aiMessages, askingAi, aiSnapshot]
+  );
+
+  const handleCommandBarSubmit = (e: React.FormEvent, preset?: string) => {
+    e.preventDefault();
+    const q = (preset ?? commandQuery).trim();
+    if (!q || !analytics) return;
+    if (!preset) setCommandQuery('');
+    setActiveTab('ai');
+    void askAiQuestion(q);
+    tabsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleToggleFund = (fundId: string) => {
+    setAuditIsStale(true);
     setFunds((prev) => {
       const next = prev.map((f) => (f.id === fundId ? { ...f, active: !f.active } : f));
       persistOverrides(next);
@@ -229,6 +341,7 @@ export default function App() {
   };
 
   const handleUpdateWeight = (fundId: string, newWeight: number) => {
+    setAuditIsStale(true);
     setFunds((prev) => {
       const next = prev.map((f) =>
         f.id === fundId ? { ...f, analyzerWeight: newWeight } : f
@@ -239,6 +352,7 @@ export default function App() {
   };
 
   const handleUpdateFund = (updated: MutualFund) => {
+    setAuditIsStale(true);
     setFunds((prev) => {
       const next = prev.map((f) => (f.id === updated.id ? updated : f));
       persistOverrides(next);
@@ -247,6 +361,7 @@ export default function App() {
   };
 
   const handleResetDefaults = () => {
+    setAuditIsStale(true);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -256,6 +371,7 @@ export default function App() {
   };
 
   const handleRestoreAllFunds = () => {
+    setAuditIsStale(true);
     setFunds((prev) => {
       const next = prev.map((f) => ({ ...f, active: true }));
       persistOverrides(next);
@@ -304,23 +420,13 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#090B10] bg-[radial-gradient(ellipse_80%_40%_at_50%_-10%,rgba(20,184,166,0.09),transparent)] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#090B10] bg-[radial-gradient(ellipse_80%_40%_at_50%_-10%,rgba(20,184,166,0.11),transparent)] text-slate-100 flex flex-col">
         {/* Top Header */}
         <header className="h-14 bg-[#090B10]/85 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 sticky top-0 z-30">
           <div className="max-w-[1320px] mx-auto h-full flex items-center justify-between gap-8">
             <span className="text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0">
               GIGA Capital
             </span>
-
-            <button
-              type="button"
-              onClick={() => setAiDrawerOpen(true)}
-              disabled={!analytics}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-teal-400 rounded-md hover:bg-teal-300 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-            >
-              <FileSearch className="w-3.5 h-3.5" aria-hidden="true" />
-              AI Portfolio Audit
-            </button>
           </div>
         </header>
 
@@ -379,9 +485,15 @@ export default function App() {
         </div>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1320px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-[1320px] w-full mx-auto space-y-6">
           {loadingLive && !analytics ? (
             <div className="space-y-6">
+              <div className="bg-[#11151D] border border-white/[0.08] rounded-xl p-5 space-y-3 animate-pulse">
+                <div className="h-4 bg-white/[0.08] rounded w-64" />
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div key={idx} className="h-9 bg-white/[0.04] rounded w-full" />
+                ))}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-[#11151D] border border-white/[0.08] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
                 {[0, 1, 2, 3].map((i) => (
                   <div key={i} className="p-5 animate-pulse space-y-3">
@@ -389,12 +501,6 @@ export default function App() {
                     <div className="h-7 bg-white/[0.1] rounded w-36" />
                     <div className="h-3 bg-white/[0.05] rounded w-44" />
                   </div>
-                ))}
-              </div>
-              <div className="bg-[#11151D] border border-white/[0.08] rounded-xl p-5 space-y-3 animate-pulse">
-                <div className="h-4 bg-white/[0.08] rounded w-64" />
-                {Array.from({ length: 10 }).map((_, idx) => (
-                  <div key={idx} className="h-9 bg-white/[0.04] rounded w-full" />
                 ))}
               </div>
             </div>
@@ -414,8 +520,8 @@ export default function App() {
             </div>
           ) : analytics && config ? (
             <div className="space-y-6">
-              {/* Overview KPIs + 10-Fund Basket Selection */}
-              <OverviewFundsView
+              {/* 1. 10-Fund Basket Selection at the Very Top */}
+              <FundBasketTable
                 config={config}
                 funds={funds}
                 analytics={analytics}
@@ -424,9 +530,82 @@ export default function App() {
                 onInspectFund={(id) => setInspectedFundId(id)}
               />
 
+              {/* 2. Overall Portfolio KPIs & Sparkline Strip */}
+              <PortfolioKpiStrip analytics={analytics} />
+
+              {/* 3. AI Portfolio Intelligence Command Bar */}
+              <section
+                aria-label="AI Portfolio Command Bar"
+                className="bg-[#11151D] border border-teal-400/25 rounded-xl p-4 sm:p-5"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-teal-400/15 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-white">
+                          AI Portfolio Intelligence
+                        </span>
+                        {aiReport?.portfolioHealthLabel && (
+                          <span className="text-xs font-mono text-teal-300">
+                            · {aiReport.portfolioHealthLabel}
+                          </span>
+                        )}
+                        {loadingAudit && (
+                          <span className="text-xs text-teal-300">· Auditing live portfolio...</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">
+                        {aiReport
+                          ? aiReport.executiveSummary
+                          : 'Ask anything about stock crowding, fund overlap, downside risk, or rebalancing across your 10 Indian mutual funds.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {QUICK_AI_PROMPTS.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        disabled={askingAi}
+                        onClick={(e) => handleCommandBarSubmit(e, item.q)}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-white/[0.04] border border-white/[0.09] rounded-md hover:bg-teal-500/15 hover:border-teal-400/35 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => handleCommandBarSubmit(e)}
+                  className="mt-3.5 flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={commandQuery}
+                    onChange={(e) => setCommandQuery(e.target.value)}
+                    placeholder="Ask GIGA AI: e.g. 'Which funds should I consolidate to drop overlap below 20%?' or 'Audit my small-cap crash risk'"
+                    className="flex-1 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 bg-[#090B10] border border-white/[0.1] rounded-md focus:border-teal-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={askingAi || !commandQuery.trim()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-teal-400 rounded-md hover:bg-teal-300 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    Analyze
+                  </button>
+                </form>
+              </section>
+
               {/* Section Tabs Directly Under Funds Selection */}
               <div
-                className="border-b border-white/[0.08] flex items-center gap-1 overflow-x-auto"
+                ref={tabsAnchorRef}
+                className="border-b border-white/[0.08] flex items-center gap-1 overflow-x-auto scroll-mt-16"
                 role="tablist"
                 aria-label="Look-through analysis sections"
               >
@@ -468,7 +647,7 @@ export default function App() {
                   </h2>
                   <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
                     Enable at least one mutual fund above to compute combined stock look-through,
-                    sector/cap tilts, pairwise overlap, and benchmark risk metrics.
+                    sector/cap tilts, pairwise overlap, and AI portfolio diagnostics.
                   </p>
                   <button
                     type="button"
@@ -487,6 +666,21 @@ export default function App() {
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   >
+                    {activeTab === 'ai' && (
+                      <AiCopilotView
+                        config={config}
+                        analytics={analytics}
+                        report={aiReport}
+                        loadingAudit={loadingAudit}
+                        auditError={auditError}
+                        auditIsStale={auditIsStale}
+                        onRunAudit={() => void runAiAudit()}
+                        messages={aiMessages}
+                        asking={askingAi}
+                        askError={askAiError}
+                        onAskQuestion={(q) => void askAiQuestion(q)}
+                      />
+                    )}
                     {activeTab === 'stocks' && <StockLookThroughView analytics={analytics} />}
                     {activeTab === 'sectors' && (
                       <SectorCapCutsView config={config} funds={funds} analytics={analytics} />
@@ -518,15 +712,6 @@ export default function App() {
             summary={inspectedSummary}
             onClose={() => setInspectedFundId(null)}
             onUpdateFund={handleUpdateFund}
-          />
-        )}
-
-        {config && analytics && (
-          <AiAuditDrawer
-            open={aiDrawerOpen}
-            onClose={() => setAiDrawerOpen(false)}
-            config={config}
-            analytics={analytics}
           />
         )}
       </div>
