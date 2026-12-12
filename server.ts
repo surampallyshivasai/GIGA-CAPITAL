@@ -417,6 +417,58 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
+async function generateAiContent(
+  ai: GoogleGenAI,
+  params: {
+    contents: any;
+    config?: any;
+    preferredModel?: string;
+  }
+) {
+  // Use gemini-3.5-flash-lite as primary due to generous Free Tier quota (1,500 RPD vs 20 RPD on hydrogen)
+  // Automatically fall back to gemini-4-hydrogen if available
+  const candidateModels = [
+    params.preferredModel || 'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+  ];
+
+  let lastError: unknown = null;
+  for (const model of candidateModels) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: params.contents,
+        config: params.config,
+      });
+      return response;
+    } catch (err: unknown) {
+      lastError = err;
+      const errMessage = err instanceof Error ? err.message : String(err);
+      const isQuotaError =
+        errMessage.includes('429') ||
+        errMessage.includes('RESOURCE_EXHAUSTED') ||
+        errMessage.includes('quota');
+      if (isQuotaError) {
+        console.warn(`[Gemini API] Quota limit reached for model ${model}, attempting fallback...`);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  const finalMessage = lastError instanceof Error ? lastError.message : String(lastError);
+  if (
+    finalMessage.includes('429') ||
+    finalMessage.includes('RESOURCE_EXHAUSTED') ||
+    finalMessage.includes('quota')
+  ) {
+    throw new Error(
+      'Daily Gemini Free Tier quota reached. To increase limits, you can attach a billing-enabled API key in Settings > Secrets, or retry once the daily quota window resets.'
+    );
+  }
+  throw lastError;
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '4mb' }));
@@ -559,8 +611,7 @@ async function startServer() {
         rawText.slice(0, 18000),
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateAiContent(ai, {
         contents: prompt,
         config: {
           systemInstruction:
@@ -640,8 +691,7 @@ async function startServer() {
         JSON.stringify(portfolioSnapshot),
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateAiContent(ai, {
         contents: prompt,
         config: {
           systemInstruction:
@@ -722,7 +772,8 @@ async function startServer() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to run AI portfolio audit.';
       console.error('[/api/analyze error]', message);
-      res.status(500).json({ error: message });
+      const isQuota = message.includes('quota') || message.includes('429');
+      res.status(isQuota ? 429 : 500).json({ error: message });
     }
   });
 
@@ -755,8 +806,7 @@ async function startServer() {
         `\nUSER QUESTION: ${question.trim()}`,
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateAiContent(ai, {
         contents: prompt,
         config: {
           systemInstruction:
@@ -768,7 +818,8 @@ async function startServer() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to process portfolio question.';
       console.error('[/api/ask error]', message);
-      res.status(500).json({ error: message });
+      const isQuota = message.includes('quota') || message.includes('429');
+      res.status(isQuota ? 429 : 500).json({ error: message });
     }
   });
 

@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Send,
   Sparkles,
+  User,
 } from 'lucide-react';
 import type {
   AiAuditReport,
@@ -19,6 +20,163 @@ export interface AiChatMessage {
   role: 'user' | 'assistant';
   text: string;
 }
+
+function parseInlineMarkdown(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*.*?\*\*|\*.*?\*|`.*?`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      const inner = token.slice(2, -2).trim();
+      const isHeader = inner.endsWith(':');
+      parts.push(
+        <strong
+          key={match.index}
+          className={
+            isHeader
+              ? 'font-bold text-teal-300 mr-1'
+              : 'font-semibold text-white'
+          }
+        >
+          {inner}
+        </strong>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(
+        <em key={match.index} className="text-slate-200 italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code
+          key={match.index}
+          className="px-1.5 py-0.5 rounded bg-white/[0.08] text-teal-300 font-mono text-[11px]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts;
+}
+
+const FormattedAiMessage: React.FC<{ content: string; isUser?: boolean }> = ({
+  content,
+  isUser,
+}) => {
+  if (isUser) {
+    return <div className="leading-relaxed whitespace-pre-wrap">{content}</div>;
+  }
+
+  const rawLines = content.split('\n');
+  const blocks: React.ReactNode[] = [];
+  let currentList: { type: 'ul' | 'ol'; items: string[] } | null = null;
+
+  const flushList = (key: number) => {
+    if (!currentList) return;
+    if (currentList.type === 'ul') {
+      blocks.push(
+        <ul key={`ul-${key}`} className="space-y-2.5 my-2 pl-0.5">
+          {currentList.items.map((item, itemIdx) => (
+            <li
+              key={itemIdx}
+              className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed"
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-teal-400 mt-1.5 shrink-0 shadow-sm shadow-teal-400/50"
+                aria-hidden="true"
+              />
+              <span className="flex-1 min-w-0">{parseInlineMarkdown(item)}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    } else {
+      blocks.push(
+        <ol key={`ol-${key}`} className="space-y-2.5 my-2 pl-0.5">
+          {currentList.items.map((item, itemIdx) => (
+            <li
+              key={itemIdx}
+              className="flex items-start gap-2 text-xs text-slate-300 leading-relaxed"
+            >
+              <span className="w-4 h-4 rounded-full bg-teal-400/20 text-teal-300 font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 border border-teal-400/30">
+                {itemIdx + 1}
+              </span>
+              <span className="flex-1 min-w-0">{parseInlineMarkdown(item)}</span>
+            </li>
+          ))}
+        </ol>
+      );
+    }
+    currentList = null;
+  };
+
+  rawLines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushList(idx);
+      return;
+    }
+
+    if (trimmed.startsWith('#')) {
+      flushList(idx);
+      const cleanHeader = trimmed.replace(/^#+\s*/, '');
+      blocks.push(
+        <h5
+          key={`h-${idx}`}
+          className="text-xs font-bold text-teal-300 uppercase tracking-wider font-mono mt-3 mb-1"
+        >
+          {parseInlineMarkdown(cleanHeader)}
+        </h5>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[\*\-\+•]\s+(.*)$/);
+    if (bulletMatch) {
+      if (!currentList || currentList.type !== 'ul') {
+        flushList(idx);
+        currentList = { type: 'ul', items: [] };
+      }
+      currentList.items.push(bulletMatch[1]);
+      return;
+    }
+
+    const numberedMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+    if (numberedMatch) {
+      if (!currentList || currentList.type !== 'ol') {
+        flushList(idx);
+        currentList = { type: 'ol', items: [] };
+      }
+      currentList.items.push(numberedMatch[1]);
+      return;
+    }
+
+    flushList(idx);
+    blocks.push(
+      <p key={`p-${idx}`} className="text-xs text-slate-200 leading-relaxed mb-2 last:mb-0">
+        {parseInlineMarkdown(trimmed)}
+      </p>
+    );
+  });
+
+  flushList(rawLines.length);
+
+  return <div className="space-y-1">{blocks}</div>;
+};
 
 interface AiCopilotViewProps {
   config: LivePortfolioConfig;
@@ -391,13 +549,26 @@ export const AiCopilotView: React.FC<AiCopilotViewProps> = ({
               messages.map((m, idx) => (
                 <div
                   key={idx}
-                  className={`p-3 rounded-lg text-xs leading-relaxed whitespace-pre-wrap ${
+                  className={`p-3.5 rounded-xl text-xs leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-teal-500/15 border border-teal-500/25 text-teal-100 ml-8'
-                      : 'bg-[#0C1017] text-slate-200 mr-4'
+                      ? 'bg-teal-500/15 border border-teal-500/30 text-teal-100 ml-8 shadow-sm'
+                      : 'bg-[#10141e] border border-white/[0.08] text-slate-200 mr-2 shadow-md'
                   }`}
                 >
-                  {m.text}
+                  <div className="flex items-center gap-1.5 mb-1.5 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                    {m.role === 'user' ? (
+                      <span className="flex items-center gap-1 text-teal-300 font-semibold">
+                        <User className="w-3 h-3 text-teal-400" />
+                        You
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-teal-300 font-semibold">
+                        <Sparkles className="w-3 h-3 text-teal-400" />
+                        GIGA AI Analyst
+                      </span>
+                    )}
+                  </div>
+                  <FormattedAiMessage content={m.text} isUser={m.role === 'user'} />
                 </div>
               ))
             )}

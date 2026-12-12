@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   BarChart3,
+  BookOpen,
   BrainCircuit,
   Download,
   ExternalLink,
@@ -36,6 +37,7 @@ import { OverlapMatrixView } from './components/OverlapMatrixView';
 import { ReturnsRiskView } from './components/ReturnsRiskView';
 import { StressTestView } from './components/StressTestView';
 import { FundInspectorModal } from './components/FundInspectorModal';
+import { InteractiveReadmeModal } from './components/InteractiveReadmeModal';
 
 type AnalysisTabId = 'ai' | 'stocks' | 'sectors' | 'overlap' | 'risk' | 'stress';
 
@@ -113,6 +115,7 @@ export default function App() {
   const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
   const [askingAi, setAskingAi] = useState(false);
   const [askAiError, setAskAiError] = useState<string | null>(null);
+  const [showReadmeModal, setShowReadmeModal] = useState(false);
 
   const fetchedOnceRef = useRef(false);
   const autoAuditedRef = useRef(false);
@@ -265,20 +268,22 @@ export default function App() {
     }
   }, [aiSnapshot, loadingAudit]);
 
-  // Auto-generate initial live AI Portfolio Audit once live data hydrates
+  // Generate live AI Portfolio Audit when user visits the AI tab
   useEffect(() => {
     if (
+      activeTab !== 'ai' ||
       autoAuditedRef.current ||
       !aiSnapshot ||
       !analytics ||
       analytics.activeFundCount === 0 ||
-      loadingAudit
+      loadingAudit ||
+      aiReport
     ) {
       return;
     }
     autoAuditedRef.current = true;
     void runAiAudit();
-  }, [aiSnapshot, analytics, loadingAudit, runAiAudit]);
+  }, [activeTab, aiSnapshot, analytics, loadingAudit, aiReport, runAiAudit]);
 
   const askAiQuestion = useCallback(
     async (q: string) => {
@@ -407,7 +412,7 @@ export default function App() {
       <div className="min-h-screen bg-[#090B10] bg-[radial-gradient(ellipse_80%_40%_at_50%_-10%,rgba(20,184,166,0.11),transparent)] text-slate-100 flex flex-col">
         {/* Top Header */}
         <header className="h-14 bg-[#090B10]/85 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 sticky top-0 z-30">
-          <div className="max-w-[1320px] mx-auto h-full flex items-center justify-between gap-8">
+          <div className="max-w-[1320px] mx-auto h-full flex items-center justify-between gap-4">
             <span className="text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0">
               GIGA Capital
             </span>
