@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import type { LivePortfolioConfig, MutualFund, PortfolioAnalytics } from '../types/portfolio';
 import { formatPct } from '../utils/formatters';
 
@@ -355,7 +355,7 @@ export const OverviewFundsView: React.FC<OverviewFundsViewProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[11px] font-medium text-slate-400">
-                <th className="py-2.5 pl-5 pr-2 w-10">Use</th>
+                <th className="py-2.5 pl-5 pr-2 w-14">Use</th>
                 <th className="py-2.5 px-3">Mutual Fund</th>
                 <th className="py-2.5 px-3 text-right">Analyzer Weight</th>
                 <th className="py-2.5 px-3 text-right">1Y Return</th>
@@ -381,16 +381,23 @@ export const OverviewFundsView: React.FC<OverviewFundsViewProps> = ({
                     <td className="py-2.5 pl-5 pr-2">
                       <button
                         type="button"
+                        role="switch"
                         onClick={() => onToggleFund(fund.id)}
                         aria-label={`Toggle ${fund.name}`}
-                        aria-pressed={fund.active}
-                        className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                        aria-checked={fund.active}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
                           fund.active
-                            ? 'bg-teal-500 border-teal-400 text-slate-950'
-                            : 'bg-white/[0.03] border-white/20 text-transparent hover:border-white/40'
+                            ? 'bg-teal-400 border-teal-300'
+                            : 'bg-white/[0.08] border-white/[0.15] hover:border-white/30'
                         }`}
                       >
-                        <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                            fund.active
+                              ? 'translate-x-[18px] bg-slate-950'
+                              : 'translate-x-[3px] bg-slate-400'
+                          }`}
+                        />
                       </button>
                     </td>
 
