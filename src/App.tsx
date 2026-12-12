@@ -4,13 +4,13 @@ import {
   BarChart3,
   BrainCircuit,
   Download,
+  ExternalLink,
   Grid2x2,
+  Linkedin,
   PieChart,
   RefreshCw,
   RotateCcw,
-  Send,
   ShieldAlert,
-  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -76,19 +76,13 @@ interface LiveApiResponse {
 
 const STORAGE_KEY = 'meridian_india_analyzer_v5';
 
-const ANALYSIS_TABS: { id: AnalysisTabId; label: string; icon: typeof BarChart3 }[] = [
+const ANALYSIS_TABS: { id: AnalysisTabId; label: string; icon: typeof BarChart3; badge?: string }[] = [
   { id: 'stocks', label: 'Stock Look-Through', icon: BarChart3 },
   { id: 'sectors', label: 'Sector & Cap Cuts', icon: PieChart },
   { id: 'overlap', label: 'Fund Overlap Matrix', icon: Grid2x2 },
   { id: 'risk', label: 'Returns & Risk', icon: TrendingUp },
   { id: 'stress', label: 'Stress Test', icon: ShieldAlert },
-  { id: 'ai', label: 'AI Portfolio Analyst', icon: BrainCircuit },
-];
-
-const QUICK_AI_PROMPTS = [
-  { label: 'Cut Overlap', q: 'Which two funds have the highest redundant stock overlap and should I trim one?' },
-  { label: 'Crash Risk', q: 'How resilient is my current basket under a mid and small-cap drawdown?' },
-  { label: 'Weight Optimizer', q: 'Suggest specific fund weight adjustments to improve Sharpe and lower concentration.' },
+  { id: 'ai', label: 'AI Portfolio Analyst', icon: BrainCircuit, badge: 'AI' },
 ];
 
 function readStoredOverrides(): StoredOverrides {
@@ -119,7 +113,6 @@ export default function App() {
   const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
   const [askingAi, setAskingAi] = useState(false);
   const [askAiError, setAskAiError] = useState<string | null>(null);
-  const [commandQuery, setCommandQuery] = useState('');
 
   const fetchedOnceRef = useRef(false);
   const autoAuditedRef = useRef(false);
@@ -321,15 +314,6 @@ export default function App() {
     [aiMessages, askingAi, aiSnapshot]
   );
 
-  const handleCommandBarSubmit = (e: React.FormEvent, preset?: string) => {
-    e.preventDefault();
-    const q = (preset ?? commandQuery).trim();
-    if (!q || !analytics) return;
-    if (!preset) setCommandQuery('');
-    setActiveTab('ai');
-    void askAiQuestion(q);
-    tabsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   const handleToggleFund = (fundId: string) => {
     setAuditIsStale(true);
@@ -533,110 +517,66 @@ export default function App() {
               {/* 2. Overall Portfolio KPIs & Sparkline Strip */}
               <PortfolioKpiStrip analytics={analytics} />
 
-              {/* 3. AI Portfolio Intelligence Command Bar */}
-              <section
-                aria-label="AI Portfolio Command Bar"
-                className="bg-[#11151D] border border-teal-400/25 rounded-xl p-4 sm:p-5"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-teal-400/15 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-white">
-                          AI Portfolio Intelligence
-                        </span>
-                        {aiReport?.portfolioHealthLabel && (
-                          <span className="text-xs font-mono text-teal-300">
-                            · {aiReport.portfolioHealthLabel}
-                          </span>
-                        )}
-                        {loadingAudit && (
-                          <span className="text-xs text-teal-300">· Auditing live portfolio...</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">
-                        {aiReport
-                          ? aiReport.executiveSummary
-                          : 'Ask anything about stock crowding, fund overlap, downside risk, or rebalancing across your 10 Indian mutual funds.'}
-                      </p>
-                    </div>
+              {/* 3. Segmented Analysis Navigation Deck */}
+              <div ref={tabsAnchorRef} className="scroll-mt-16 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 px-0.5">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-400 font-mono flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
+                      Portfolio Analysis Lenses &amp; Tools
+                    </span>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Switch views to inspect look-through stock weights, sector tilts, overlap duplication, return simulations, or run AI audits.
+                    </p>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    {QUICK_AI_PROMPTS.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        disabled={askingAi}
-                        onClick={(e) => handleCommandBarSubmit(e, item.q)}
-                        className="px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-white/[0.04] border border-white/[0.09] rounded-md hover:bg-teal-500/15 hover:border-teal-400/35 hover:text-white transition-colors whitespace-nowrap shrink-0"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="hidden sm:inline-block text-[11px] text-slate-500 font-mono">
+                    Active: {ANALYSIS_TABS.find((t) => t.id === activeTab)?.label}
+                  </span>
                 </div>
 
-                <form
-                  onSubmit={(e) => handleCommandBarSubmit(e)}
-                  className="mt-3.5 flex items-center gap-2"
+                <nav
+                  role="tablist"
+                  aria-label="Portfolio analysis lenses and tools"
+                  className="bg-[#10141D] border border-white/[0.12] rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 overflow-x-auto"
                 >
-                  <input
-                    type="text"
-                    value={commandQuery}
-                    onChange={(e) => setCommandQuery(e.target.value)}
-                    placeholder="Ask GIGA AI: e.g. 'Which funds should I consolidate to drop overlap below 20%?' or 'Audit my small-cap crash risk'"
-                    className="flex-1 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 bg-[#090B10] border border-white/[0.1] rounded-md focus:border-teal-400 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={askingAi || !commandQuery.trim()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-teal-400 rounded-md hover:bg-teal-300 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                    Analyze
-                  </button>
-                </form>
-              </section>
-
-              {/* Section Tabs Directly Under Funds Selection */}
-              <div
-                ref={tabsAnchorRef}
-                className="border-b border-white/[0.08] flex items-center gap-1 overflow-x-auto scroll-mt-16"
-                role="tablist"
-                aria-label="Look-through analysis sections"
-              >
-                {ANALYSIS_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const isSelected = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`relative inline-flex items-center gap-2 px-4 py-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 rounded-t-md ${
-                        isSelected
-                          ? 'text-teal-300 bg-[#11151D]'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{tab.label}</span>
-                      {isSelected && (
-                        <motion.span
-                          layoutId="activeAnalysisTab"
-                          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                          className="absolute left-0 right-0 bottom-0 h-0.5 bg-teal-400"
+                  {ANALYSIS_TABS.map((tab) => {
+                    const Icon = tab.icon;
+                    const isSelected = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`relative group flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 border ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-teal-500/20 to-teal-400/10 text-white border-teal-400/60 shadow-lg shadow-teal-950/50 ring-1 ring-teal-400/40 font-semibold'
+                            : 'bg-[#151B26]/80 text-slate-300 border-white/[0.08] hover:bg-[#1E2638] hover:text-white hover:border-white/[0.18]'
+                        }`}
+                      >
+                        <Icon
+                          className={`w-4 h-4 shrink-0 transition-colors ${
+                            isSelected ? 'text-teal-300' : 'text-slate-400 group-hover:text-teal-300'
+                          }`}
+                          aria-hidden="true"
                         />
-                      )}
-                    </button>
-                  );
-                })}
+                        <span>{tab.label}</span>
+                        {tab.badge && (
+                          <span
+                            className={`px-1.5 py-0.5 text-[10px] font-bold rounded tracking-wide font-mono ${
+                              isSelected
+                                ? 'bg-teal-400 text-slate-950 font-bold shadow-sm'
+                                : 'bg-teal-400/15 text-teal-300 border border-teal-400/30'
+                            }`}
+                          >
+                            {tab.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
 
               {/* Active Analysis Cut */}
@@ -704,6 +644,33 @@ export default function App() {
             </div>
           ) : null}
         </main>
+
+        {/* Footer */}
+        <footer className="mt-16 border-t border-white/[0.08] bg-[#090C12]/90 backdrop-blur-sm py-8 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400">Made by</span>
+              <a
+                href="https://www.linkedin.com/in/shivasaisurampally/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-teal-400 hover:text-teal-300 transition-colors group"
+              >
+                <Linkedin className="w-3.5 h-3.5 text-teal-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                <span className="underline decoration-teal-400/40 underline-offset-4 group-hover:decoration-teal-300">
+                  Shiva Sai Surampally
+                </span>
+                <ExternalLink className="w-3 h-3 opacity-70 group-hover:opacity-100" aria-hidden="true" />
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-slate-500 font-mono text-[11px]">
+              <span>GIGA Capital · India Mutual Fund Look-Through</span>
+              <span>•</span>
+              <span>SEBI Monthly Disclosures &amp; AMFI Daily NAVs</span>
+            </div>
+          </div>
+        </footer>
 
         {inspectedFund && config && (
           <FundInspectorModal
