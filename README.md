@@ -11,7 +11,7 @@
 [![AMFI Live NAVs](https://img.shields.io/badge/AMFI_India-Live_NAVs-FF9933?style=for-the-badge)](https://api.mfapi.in/)
 [![SEBI Monthly Holdings](https://img.shields.io/badge/SEBI-Monthly_Disclosures-138808?style=for-the-badge)](https://www.sebi.gov.in/)
 
-**Live App:** [Open Development App](https://ais-dev-7cxuv3bvwzdqya5cs6fds6-343086970881.asia-east1.run.app) · **Author:** [Shiva Sai Surampally](https://www.linkedin.com/in/shivasaisurampally/)
+**Live App:** [Open Development App](https://gigacapitalproj1.ai.studio/) · **Author:** [Shiva Sai Surampally](https://www.linkedin.com/in/shivasaisurampally/)
 
 </div>
 
