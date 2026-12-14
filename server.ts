@@ -429,7 +429,6 @@ async function generateAiContent(
   // Automatically fall back to gemini-4-hydrogen if available
   const candidateModels = [
     params.preferredModel || 'gemini-3.5-flash-lite',
-    'gemini-4-hydrogen',
   ];
 
   let lastError: unknown = null;
@@ -444,12 +443,15 @@ async function generateAiContent(
     } catch (err: unknown) {
       lastError = err;
       const errMessage = err instanceof Error ? err.message : String(err);
-      const isQuotaError =
+      const isRetryableError =
         errMessage.includes('429') ||
+        errMessage.includes('503') ||
         errMessage.includes('RESOURCE_EXHAUSTED') ||
-        errMessage.includes('quota');
-      if (isQuotaError) {
-        console.warn(`[Gemini API] Quota limit reached for model ${model}, attempting fallback...`);
+        errMessage.includes('UNAVAILABLE') ||
+        errMessage.includes('quota') ||
+        errMessage.includes('high demand');
+      if (isRetryableError) {
+        console.warn(`[Gemini API] Model ${model} unavailable or rate-limited (${errMessage}), attempting fallback...`);
         continue;
       }
       throw err;
