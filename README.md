@@ -1,180 +1,234 @@
-# GIGA Capital — Institutional Mutual Fund Look-Through & AI Portfolio Intelligence
+<div align="center">
 
-[![React 19](https://img.shields.io/badge/React-19.0-61DAFB?style=flat&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind-CSS%20v4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com)
-[![Google Gemini 2.5 Flash](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=flat&logo=google)](https://deepmind.google/technologies/gemini/)
-[![AMFI India](https://img.shields.io/badge/AMFI%20India-Daily%20NAV%20Feeds-FF9933?style=flat)](https://www.amfiindia.com)
-[![SEBI Compliant](https://img.shields.io/badge/SEBI-Monthly%20Disclosures-138808?style=flat)](https://www.sebi.gov.in)
-[![Made by Shiva Sai Surampally](https://img.shields.io/badge/Author-Shiva%20Sai%20Surampally-0077B5?style=flat&logo=linkedin)](https://www.linkedin.com/in/shivasaisurampally/)
+# GIGA Capital
+### Institutional Indian Mutual Fund Look-Through & AI Portfolio Intelligence
 
-> **GIGA Capital** is an institutional-grade, real-time mutual fund look-through analyzer engineered specifically for Indian equities. It aggregates underlying holdings across 10 live Direct Growth mutual funds to identify hidden stock crowding, pairwise AMC overlap, sector/cap biases, and downside drawdown risks, augmented by a dedicated Google Gemini 2.5 Flash AI portfolio diagnostic engine.
+[![React 19](https://img.shields.io/badge/React-19.0.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript 7](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite 8](https://img.shields.io/badge/Vite-8.3.0-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-4.3.3-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![Gemini 3.5 Flash Lite](https://img.shields.io/badge/Gemini-3.5_Flash_Lite-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+[![AMFI Live NAVs](https://img.shields.io/badge/AMFI_India-Live_NAVs-FF9933?style=for-the-badge)](https://api.mfapi.in/)
+[![SEBI Monthly Holdings](https://img.shields.io/badge/SEBI-Monthly_Disclosures-138808?style=for-the-badge)](https://www.sebi.gov.in/)
 
----
+**Live App:** [Open Development App](https://ais-dev-7cxuv3bvwzdqya5cs6fds6-343086970881.asia-east1.run.app) · **Author:** [Shiva Sai Surampally](https://www.linkedin.com/in/shivasaisurampally/)
 
-## 🌟 Interactive Readme & Quick Highlights
-
-- **Live In-App Interactive README:** Click the **"Interactive README & Guide"** button in the top navigation bar of the application to access:
-  - **Live Math Sandbox:** Slide active fund counts and top-2 concentration to dynamically compute Herfindahl-Hirschman Index (HHI) and Effective Number of Stocks ($1/\text{HHI}$) in real time.
-  - **Live Data Pipeline:** Interactive view of daily AMFI NAV schedules and SEBI monthly disclosure cycles.
-  - **10-Fund Searchable Universe:** Filterable table across flexi-cap, large-cap, mid-cap, and small-cap schemes.
-  - **Methodology & Mathematical Proofs:** Copyable quantitative formulas for stock look-through weights and pairwise overlap.
-  - **Creator Profile:** Links to connect with creator Shiva Sai Surampally.
+</div>
 
 ---
 
-## 🏗️ System Architecture & Data Flow
+> **Why GIGA Capital?**  
+> Holding 8–10 Indian mutual funds often creates **illusionary diversification** — multiple schemes quietly hold the same HDFC Bank, ICICI Bank, Reliance, and Infosys positions, inflating hidden concentration and double-charging expense ratios. **GIGA Capital** decomposes **10 live Direct Growth Indian mutual funds** against the **Nifty 500 TRI benchmark** using real daily AMFI NAVs and monthly SEBI portfolio disclosures, then pairs exact quantitative look-through math with a **Gemini 3.5 Flash Lite** AI Portfolio Analyst.
 
+---
+
+## 🧭 Quick Navigation
+
+| Section | What You'll Find |
+| :--- | :--- |
+| [✨ Core Capabilities](#-core-capabilities) | The 10-Fund Basket, KPI Strip, and all 6 analytical lenses |
+| [🏗️ Live System Architecture](#%EF%B8%8F-live-system-architecture) | Mermaid topology covering AMFI, Groww/SEBI disclosures, Express, and Gemini |
+| [📊 The 10-Fund India Registry](#-the-10-fund-india-registry) | Exact AMFI scheme codes, Groww slugs, categories, and Nifty 500 benchmark |
+| [🧮 Quantitative Models (Expandable)](#-quantitative-models) | Look-through weights, Pairwise Overlap, HHI / Effective $N$, Active Share, & XIRR |
+| [⚡ Stress Test Scenarios (Expandable)](#-stress-test-scenarios) | 6 historical & macro shock presets + custom sector/cap sliders |
+| [🔌 Backend API Reference (Expandable)](#-backend-api-reference) | Exact Express endpoints, payloads, and caching behavior |
+| [🚀 Local Setup & Troubleshooting](#-local-setup--troubleshooting) | Environment variables, scripts, and Free Tier rate-limit tips |
+| [👤 Author & Credits](#-author--credits) | Connect with Shiva Sai Surampally |
+
+---
+
+## ✨ Core Capabilities
+
+### 1. Live 10-Fund Basket & Interactive KPI Strip
+- **Fund On/Off Toggles:** Instantly enable or disable any mutual fund to test portfolio consolidation without losing your baseline.
+- **Dynamic Weight Sliders:** Re-balance target weights across active schemes with automatic 100% normalization.
+- **Fund Inspector Modal:** Inspect all underlying equities for a single fund, paste custom SEBI/AMC monthly disclosures (AI-parsed via `/api/parse-holdings`), and log custom **SIP / Lump-Sum cashflows** to calculate real historical-NAV **XIRR**.
+- **4-Card Executive KPI Strip:** Interactive scrubbable 3Y CAGR sparkline vs. Nifty 500, Active Share & Avg Pairwise Overlap gauges, Market-Cap breakdown bar, and Effective $N$ / Top-5 concentration metrics.
+
+### 2. Six Dedicated Analytical Lenses
+| Tab | Focus | Interactive Features |
+| :--- | :--- | :--- |
+| **1. Stock Look-Through** | Combined equity exposure | Aggregates 400+ stocks across active funds, searchable by ticker/name, shows fund count overlap, plus 1-click CSV export (`giga-capital-live-lookthrough.csv`). |
+| **2. Sector & Cap Cuts** | Structural & cap tilts | Compares 10 SEBI sectors and Large / Mid / Small / Cash tiers directly against live **Nifty 500** benchmark weights with active delta indicators. |
+| **3. Fund Overlap Matrix** | Redundancy detection | Symmetric pairwise heatmap measuring $\sum \min(w_A, w_B)$ across every fund pair, with quick fund toggles right inside the view. |
+| **4. Returns & Risk** | Benchmark attribution | Interactive 1Y / 2Y / 3Y Growth, Drawdown, and Monthly Excess Alpha charts plus CAGR, Volatility ($\sigma$), Sharpe Ratio, Beta ($\beta$), Alpha, and Up/Down Capture. |
+| **5. Stress Test** | Downside simulation | Models portfolio vs. benchmark shock across 6 macro crisis presets and real-time custom shock sliders. |
+| **6. AI Portfolio Analyst** | Gemini 3.5 Flash Lite | Runs on-demand executive health audits (`concentrationAlerts`, `overlapRecommendations`, `rebalanceActions`) + conversational portfolio Q&A with formatted Markdown responses. |
+
+---
+
+## 🏗️ Live System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Feeds["1. Live Institutional Data Feeds"]
+        AMFI["AMFI Master NAV API<br/>(api.mfapi.in/mf/:code)<br/>Daily NAVs & 37M Rolling Curve"]
+        SEBI["SEBI Monthly Disclosures<br/>(Groww Scheme API)<br/>Holdings, AUM, TER & Dates"]
+        CAPS["Live AMFI Cap Classification<br/>(Nifty 100 & Midcap 150 Constituents)"]
+    end
+
+    subgraph Server["2. Express Backend (:3000 · server.ts)"]
+        CACHE["In-Memory Cache<br/>(4-Hour TTL · Bypass via force=true)"]
+        NORM["Holdings Normalizer<br/>(Sector Mapping, Derivatives -> Cash/Debt)"]
+        GEMINI["@google/genai v3.9.0<br/>Model: gemini-3.5-flash-lite<br/>(429 / 503 Resilient Handling)"]
+    end
+
+    subgraph Client["3. React 19 + Vite 8 Client"]
+        STATE["LocalStorage Persistence<br/>(meridian_india_analyzer_v5)"]
+        ENGINE["Look-Through Analytics Engine<br/>(HHI, Overlap, XIRR, Beta, Alpha, Sharpe)"]
+        UI["6 Analysis Tabs + Fund Inspector"]
+    end
+
+    AMFI --> CACHE
+    SEBI --> CACHE
+    CAPS --> CACHE
+    CACHE --> NORM
+    NORM -->|"POST /api/portfolio/live"| ENGINE
+    STATE <--> ENGINE
+    ENGINE --> UI
+    UI -->|"POST /api/analyze · /api/ask · /api/parse-holdings"| GEMINI
+    GEMINI --> UI
 ```
-+---------------------------------------------------------------------------------------+
-|  AMFI Master NAV API (amfiindia.com)         SEBI AMC Monthly Disclosures (Groww Proxy)|
-|  - Daily NAVs published ~9:00 PM IST         - 400+ equity holdings & portfolio dates  |
-+--------------------------+------------------------------------------------------------+
-                           |
-                           v
-            +------------------------------------+
-            |   Express API Backend (:3000)      |
-            |   - Memory LRU Cache (6 hrs)       |
-            |   - Scheme Code Normalization      |
-            |   - Robust Fallback Heuristics     |
-            +------------------+-----------------+
-                               |
-               [ POST /api/portfolio/live ]
-                               |
-                               v
-            +------------------------------------+
-            |   Vite + React 19 Frontend Client  |
-            |   - Weighted Look-Through Engine   |
-            |   - Pairwise Overlap Matrix        |
-            |   - HHI & Effective N Metrics      |
-            |   - Interactive SIP XIRR Engine    |
-            |   - LocalStorage State Sync        |
-            +------------------+-----------------+
-                               |
-               [ POST /api/audit  /api/ask ]
-                               |
-                               v
-            +------------------------------------+
-            |   Google Gemini 2.5 Flash SDK      |
-            |   - Institutional Health Score     |
-            |   - Redundancy & Downside Audits   |
-            |   - Natural Language Q&A Console   |
-            +------------------------------------+
-```
 
 ---
 
-## 🧮 Quantitative Formulation & Methodology
+## 📊 The 10-Fund India Registry
 
-### 1. Consolidated Stock Look-Through Weight
-Given $N$ mutual funds where each fund $i$ has an active portfolio weight $W_i$ ($\sum W_i = 100\%$) and holds stock $s$ with weight $w_{i, s}$:
+Configured in `src/data/fundsUniverse.ts` with equal default weights (`10%` each) and evaluated against the **Nifty 500 TRI** benchmark ($R_f = 6.50\%$):
 
-$$W(s) = \sum_{i=1}^{N} \left( W_i \times w_{i, s} \right)$$
+| # | Code | Scheme Name | Category | AMFI Code |
+| :---: | :---: | :--- | :--- | :---: |
+| 1 | `PPFAS` | **Parag Parikh Flexi Cap Fund** (Direct Growth) | Flexi Cap | `122639` |
+| 2 | `HDFCF` | **HDFC Flexi Cap Fund** (Direct Growth) | Flexi Cap | `118955` |
+| 3 | `ICICB` | **ICICI Prudential Large Cap (Bluechip) Fund** (Direct Growth) | Large Cap | `120586` |
+| 4 | `NIPPL` | **Nippon India Large Cap Fund** (Direct Growth) | Large Cap | `118632` |
+| 5 | `MOTIL` | **Motilal Oswal Midcap Fund** (Direct Growth) | Mid Cap | `127042` |
+| 6 | `HDFCM` | **HDFC Mid Cap Fund** (Direct Growth) | Mid Cap | `118989` |
+| 7 | `TRUST` | **TRUSTMF Small Cap Fund** (Direct Growth) | Small Cap | `152939` |
+| 8 | `SBISM` | **SBI Small Cap Fund** (Direct Growth) | Small Cap | `125497` |
+| 9 | `QUANT` | **Quant ELSS Tax Saver Fund** (Direct Growth) | ELSS | `120847` |
+| 10 | `HDFCB` | **HDFC Balanced Advantage Fund** (Direct Growth) | Dynamic Asset Allocation | `118968` |
+| **BM** | `NIFTY500` | **Nifty 500 Index (MO Nifty 500 Direct)** *(Benchmark)* | Broad Market TRI | `147625` |
 
-### 2. Pairwise Mutual Fund Overlap Matrix
-For two funds $A$ and $B$, the pairwise common stock overlap is computed as the sum of minimum overlapping weights across common stocks:
-
-$$\text{Overlap}(A, B) = \sum_{s \in (A \cap B)} \min\left(w_{A, s},\; w_{B, s}\right)$$
-
-### 3. Herfindahl-Hirschman Index (HHI) & Effective Number of Equities
-To measure whether nominal stock count ($400+$ equities) translates into real diversification:
-
-$$\text{HHI} = \sum_{s} \left( \frac{W(s)}{100} \right)^2$$
-
-$$\text{Effective } N = \frac{1}{\text{HHI}}$$
-
-If 5 stocks make up 35% of your basket, the Effective $N$ drops to ~70–100, proving that you do not hold 400 independent bets.
-
-### 4. Active Share vs. Nifty 500 Benchmark
-$$\text{Active Share} = \frac{1}{2} \sum_{s} \left| W_{\text{portfolio}}(s) - W_{\text{Nifty500}}(s) \right|$$
+> **How Market-Cap Tiers Are Classified:** Rather than using static hardcoded labels, `server.ts` dynamically resolves Large Cap (`Nifty 100`) and Mid Cap (`Nifty Midcap 150`) constituent lists from live index holdings, classifies remaining Indian equities as Small Cap, treats global mega-caps (e.g., Alphabet, Microsoft, Amazon, Meta) as Large Cap, and groups TREPS, G-Secs, REITs, and arbitrage derivatives into `Cash, Debt & Hedges`.
 
 ---
 
-## 📊 The 10 Live Direct Growth Funds
+## 🧮 Quantitative Models
 
-| Scheme Code | Fund Name | AMC | Category | Primary Focus |
-|:---:|:---|:---|:---|:---|
-| **122639** | Parag Parikh Flexi Cap Fund | PPFAS | Flexi Cap | Quality Value + Global Diversification |
-| **120828** | Quant Active Fund | Quant | Multi Cap | Dynamic VLRT Quantitative Allocation |
-| **118834** | Mirae Asset Large Cap Fund | Mirae Asset | Large Cap | Bluechip Large-Cap Core Anchor |
-| **118778** | Nippon India Small Cap Fund | Nippon Life | Small Cap | High Alpha Broad Small-Cap Basket |
-| **118989** | HDFC Mid-Cap Opportunities Fund | HDFC AMC | Mid Cap | Long-Horizon Compounders |
-| **120505** | ICICI Prudential Value Discovery | ICICI Pru | Value | Contrarian Value & Margin of Safety |
-| **127042** | Motilal Oswal Midcap Fund | Motilal Oswal | Mid Cap | High-Growth QGLP Philosophy |
-| **125354** | Axis Small Cap Fund | Axis AMC | Small Cap | Quality & Low-Debt Small Caps |
-| **103175** | SBI Contra Fund | SBI Funds | Contra / Value | Macroeconomic Mean Reversion |
-| **120716** | UTI Nifty 50 Index Fund | UTI AMC | Index / Large | Low-Cost Passive Benchmark Anchor |
-| **147625** | NIFTY 500 TRI *(Benchmark)* | Benchmark | TRI Benchmark | Broad Indian Equities (Rf = 6.50%) |
+<details>
+<summary><b>📐 Click to expand exact formulas used in the look-through engine (src/utils/analytics.ts)</b></summary>
 
----
+<br/>
 
-## 🛠️ Key Analytical Views & Capabilities
+1. **Consolidated Stock Look-Through Weight**  
+   For $N$ active funds with normalized allocation weights $W_i$ ($\sum W_i = 100\%$) and underlying stock holding weights $w_{i,s}$:
+   $$W(s) = \sum_{i=1}^{N} \left( \frac{W_i}{100} \times w_{i, s} \right)$$
 
-1. **10-Fund Basket Deck:**
-   - Active/Inactive toggles for instantly removing redundant funds.
-   - Live weight sliders with automatic proportional normalization.
-   - Scheme NAV cards with 1M, 3M, 6M, 1Y, and 3Y returns.
-   - Individual fund holding inspector with custom SIP / Lump-sum XIRR calculator.
+2. **Pairwise Mutual Fund Overlap**  
+   Common equity overlap between Fund $A$ and Fund $B$:
+   $$\text{Overlap}(A, B) = \sum_{s \in (A \cap B)} \min\left(w_{A, s},\; w_{B, s}\right)$$
 
-2. **Stock Look-Through View:**
-   - Table of all 400+ distinct equities with total weight, market cap tier, sector, and number of funds holding the stock.
-   - Search filter by ticker or company name.
+3. **Herfindahl-Hirschman Index (HHI) & Effective Number of Stocks**  
+   Measures real diversification beyond raw stock count:
+   $$\text{HHI} = \sum_{s} \left( \frac{W(s)}{100} \right)^2 \qquad \text{Effective } N = \frac{1}{\text{HHI}}$$
 
-3. **Sector & Cap Cuts:**
-   - Bar and radial distributions across Financials, Technology, Consumer, Industrials, Healthcare, Energy, etc.
-   - Large-Cap, Mid-Cap, Small-Cap, and Cash/Debt classification vs. SEBI mandate bands.
+4. **Active Share vs. Nifty 500 Benchmark**  
+   $$\text{Active Share} = \frac{1}{2} \sum_{s} \left| W_{\text{portfolio}}(s) - W_{\text{Nifty500}}(s) \right|$$
 
-4. **Fund Overlap Matrix:**
-   - Symmetrical heatmap matrix highlighting identical equity duplication.
-   - Color-coded warning thresholds (Green < 20%, Yellow 20–35%, Red > 35%).
+5. **Personal XIRR Solver**  
+   Uses hybrid **Newton-Raphson** + **Bisection fallback** across cashflow dates against live daily AMFI NAVs (`computeRealValueFromCashflows` & `calculateXIRR`).
 
-5. **Returns & Risk Metrics:**
-   - Historical CAGR, Volatility ($\sigma$), Sharpe Ratio, Beta ($\beta$), and Maximum Drawdown calculated vs. Nifty 500 TRI.
-
-6. **Stress Test Scenarios:**
-   - Real-world simulation against 2020 COVID Crash (-38.4%), 2022 Global Rate Hike (-14.8%), and 2024 Midcap Drawdown.
-
-7. **AI Portfolio Analyst (Google Gemini 2.5 Flash):**
-   - Executive portfolio health rating (Optimal, Moderate, Stale, High Risk).
-   - High-conviction AI recommendations for trimming overlap and optimizing risk-adjusted Sharpe.
-   - Natural language conversational console for custom portfolio queries.
+</details>
 
 ---
 
-## 🚀 Local Development Setup
+## ⚡ Stress Test Scenarios
 
-### Prerequisites
-- Node.js 20+ installed
-- npm or bun
+<details>
+<summary><b>🛡️ Click to expand all 6 historical & macro shock presets (src/components/StressTestView.tsx)</b></summary>
 
-### Installation
+<br/>
+
+| Preset Scenario | Broad Market Shock | SMID Extra Spread | Sector Tilts |
+| :--- | :---: | :---: | :--- |
+| **Mid & Small-Cap Flush** | `-11%` | `-14%` | Industrials `-6%`, Financials `+2%`, Defensives `+4%` |
+| **COVID Crash (Mar '20)** | `-32%` | `-8%` | Financials `-10%`, Industrials `-7%`, Tech `+6%`, Defensives `+12%` |
+| **Rate Hike & IT Derating** | `-14%` | `-5%` | Tech `-16%`, Financials `+3%`, Defensives `+5%` |
+| **Banking & Credit Crunch** | `-18%` | `-6%` | Financials `-16%`, Tech `+5%`, Defensives `+6%` |
+| **Oil Spike ($110+) & INR Slide** | `-15%` | `-5%` | Tech `+14%` (export hedge), Industrials `-6%`, Financials `-4%` |
+| **2008 Systemic Bear** | `-48%` | `-12%` | Industrials `-12%`, Financials `-10%`, Defensives `+14%` |
+
+- `Mid Cap` holdings apply a `1.05x` beta multiplier + `0.75x` SMID spread; `Small Cap` applies `1.10x` + `1.0x` SMID spread; `Cash, Debt & Hedges` retain `+0.4%` positive carry.
+
+</details>
+
+---
+
+## 🔌 Backend API Reference
+
+<details>
+<summary><b>📡 Click to inspect Express API routes (server.ts · Port 3000)</b></summary>
+
+<br/>
+
+| Method & Route | Purpose | Key Input / Output |
+| :--- | :--- | :--- |
+| `GET /api/health` | Health probe | Returns `{ ok: true }` |
+| `POST /api/portfolio/live` | Fetch live NAVs & holdings | Accepts `{ funds, benchmark, force }`; returns 37-month rolling curves, daily NAVs, normalized holdings, AUM, TER, and benchmark weights (4h memory cache) |
+| `POST /api/parse-holdings` | AI AMC factsheet parser | Accepts `{ rawText, fundName }`; returns structured `StockHolding[]` parsed with `gemini-3.5-flash-lite` |
+| `POST /api/analyze` | AI Portfolio Health Audit | Accepts `{ portfolioSnapshot }`; returns structured JSON (`executiveSummary`, `portfolioHealthLabel`, `concentrationAlerts`, `overlapRecommendations`, `riskReturnVerdict`, `rebalanceActions`) |
+| `POST /api/ask` | AI Conversational Q&A | Accepts `{ question, portfolioSnapshot, history }`; returns concise grounded answer (`{ answer }`) |
+
+</details>
+
+---
+
+## 🚀 Local Setup & Troubleshooting
+
+<details>
+<summary><b>🛠️ Click for installation commands, tech stack, and API quota notes</b></summary>
+
+<br/>
+
+### Tech Stack
+- **Frontend:** React `19.0.1`, TypeScript `7.0.2`, Vite `8.3.0`, Tailwind CSS `4.3.3`, Motion `12.23.24`, Lucide Icons `0.546.0`
+- **Backend:** Node.js, Express `4.21.2`, `tsx` `4.21.0`, `@google/genai` `3.9.0` (`gemini-3.5-flash-lite`)
+
+### Run Locally
 ```bash
-# Clone the repository
-git clone https://github.com/shivasaisurampally/giga-capital.git
-cd giga-capital
-
-# Install dependencies
+# 1. Install dependencies
 npm install
 
-# Set up environment variables
+# 2. Configure environment variables
 cp .env.example .env
-# Optional: GEMINI_API_KEY if testing custom Gemini endpoints locally
+# Add your Gemini API key in .env (GEMINI_API_KEY="...")
 
-# Start development server
+# 3. Start full-stack dev server (Express + Vite middleware on port 3000)
 npm run dev
+
+# Optional: Type-check & production build
+npm run lint
+npm run build
 ```
 
-The application will be live at `http://localhost:3000`.
+### AI Quota & Error Handling
+- **Model Selection:** The backend uses **`gemini-3.5-flash-lite`** (Free Tier friendly, high daily request quota) for all AI features and triggers `/api/analyze` **on-demand** only when you open the **AI Portfolio Analyst** tab rather than on every page refresh.
+- **Rate Limits (`429`) / High Demand (`503`):** If you hit daily Free Tier limits or temporary high demand, attach a billing-enabled key in **Settings > Secrets** (`GEMINI_API_KEY`) or retry after a short pause.
+
+</details>
 
 ---
 
 ## 👤 Author & Credits
 
-**Made by Shiva Sai Surampally**  
-- **LinkedIn:** [https://www.linkedin.com/in/shivasaisurampally/](https://www.linkedin.com/in/shivasaisurampally/)
-- **Email:** [shivasaisyrampally@gmail.com](mailto:shivasaisurampally@gmail.com)
+<div align="center">
 
----
+**Made by Shiva Sai Surampally**
 
-## 📄 License
-This project is open-source and intended for Indian mutual fund investors, wealth managers, and financial analysts. Official NAV data is sourced under fair-use from the Association of Mutual Funds in India (AMFI).
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Shiva_Sai_Surampally-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/shivasaisurampally/)
+[![Email](https://img.shields.io/badge/Email-shivasaigadwal%40gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:shivasaigadwal@gmail.com)
+
+<sub>Official mutual fund NAV history sourced from AMFI India via MFAPI; monthly portfolio disclosures &amp; cap reference constituents sourced from live Groww scheme disclosures. Intended for analytical and educational portfolio research.</sub>
+
+</div>

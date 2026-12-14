@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   BarChart3,
-  BookOpen,
   BrainCircuit,
   Download,
   ExternalLink,
@@ -37,7 +36,6 @@ import { OverlapMatrixView } from './components/OverlapMatrixView';
 import { ReturnsRiskView } from './components/ReturnsRiskView';
 import { StressTestView } from './components/StressTestView';
 import { FundInspectorModal } from './components/FundInspectorModal';
-import { InteractiveReadmeModal } from './components/InteractiveReadmeModal';
 
 type AnalysisTabId = 'ai' | 'stocks' | 'sectors' | 'overlap' | 'risk' | 'stress';
 
@@ -115,7 +113,6 @@ export default function App() {
   const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
   const [askingAi, setAskingAi] = useState(false);
   const [askAiError, setAskAiError] = useState<string | null>(null);
-  const [showReadmeModal, setShowReadmeModal] = useState(false);
 
   const fetchedOnceRef = useRef(false);
   const autoAuditedRef = useRef(false);
